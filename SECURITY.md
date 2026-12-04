@@ -19,7 +19,8 @@ Please report vulnerabilities privately via GitHub's "Report a vulnerability", n
 - Sie speichert den Schlüssel nur für die laufende Browser-Sitzung (`sessionStorage`, Schlüssel `scge_gemini_key_sitzung`), nie im gespeicherten Zustand.
 - Sie schickt ihn nur im Header `x-goog-api-key`, nie in der URL.
 - Fehlermeldungen schwärzen ihn.
-- „Schlüssel löschen“ entfernt ihn sofort.
+- „Schlüssel löschen“ entfernt ihn sofort und prüft danach, dass er wirklich weg ist. Gelingt das nicht (z. B. gesperrter Speicher), warnt die App, statt Erfolg zu melden.
+- Sicherungskopien beschädigter Daten werden ohne API-Schlüssel abgelegt.
 - Ein Schlüssel aus einer älteren Version (`apiKey` im Zustand) wird einmal übernommen. Danach wird der Zustand ohne ihn gespeichert. Andere Daten bleiben unverändert.
 
 **Was sie nicht kann:**

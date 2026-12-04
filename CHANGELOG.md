@@ -6,6 +6,11 @@
 
 Branch `fix/quality-security-hardening`. Keine neuen Funktionen, **keine geänderten Düngermengen oder fachlichen Empfehlungen**.
 
+### Nachbesserung nach unabhängiger Gegenprüfung
+- **Löschen und Migration des Schlüssels:** Fehler werden nicht mehr verschluckt. „Gelöscht“ erscheint nur, wenn der Schlüssel nachweislich aus `sessionStorage` und dem dauerhaften Speicher entfernt ist. Sonst kommt eine Warnung mit dem Hinweis, die Website-Daten zu löschen. Eine gescheiterte Migration wird gemeldet statt als Erfolg angezeigt.
+- **Sicherungskopien** beschädigter Daten enthalten keinen API-Schlüssel mehr. `AIza…`-Schlüssel werden geschwärzt.
+- **Mutations-Runner:** Nur echte Testfehlschläge zählen als „gefunden“. Zeitüberschreitung, Signal, Startfehler, Absturz, Infrastrukturfehler und nicht ausgeführte Tests werden getrennt ausgewiesen, und vor den Mutationen läuft ein Kontrolllauf. Dazu kommen Regressionstests für den Runner und für fehlschlagende `removeItem`-Aufrufe.
+
 ### Sicherheit
 - **Stored XSS im Tagebuch behoben:** Einträge, Notizen und Statusleisten wurden per `innerHTML` eingefügt. Jetzt werden sie als DOM mit `textContent` aufgebaut.
 - **Chat:** Eigene Fragen und KI-Antworten werden als Text eingefügt. Jede Anfrage hat einen eigenen Platzhalter, damit eine Antwort nicht in die falsche Nachricht gerät.

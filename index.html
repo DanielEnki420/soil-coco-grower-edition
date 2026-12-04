@@ -777,6 +777,8 @@ const i18n = {
     store_corrupt_locked: "⚠️ Gespeicherte Daten sind beschädigt und konnten nicht gesichert werden. Damit nichts verloren geht, werden sie nicht überschrieben – Änderungen werden nicht gespeichert.",
     invalid_value: "⚠️ {f}: bitte einen Wert von {a} bis {b} eingeben. Der Eintrag wurde nicht gespeichert.",
     key_deleted: "🗑 API Key gelöscht.",
+    key_delete_failed: "⚠️ Der API Key konnte nicht sicher gelöscht werden – er ist möglicherweise noch im Browserspeicher. Schließe diesen Tab und lösche die Website-Daten dieser Seite in den Browser-Einstellungen.",
+    key_migrate_failed: "⚠️ Dein alter API Key ist noch dauerhaft im Browser gespeichert und konnte nicht entfernt werden. Lösche die Website-Daten dieser Seite in den Browser-Einstellungen.",
     key_migrated: "ℹ️ Dein API Key war bisher dauerhaft im Browser gespeichert. Er wurde dort entfernt und gilt jetzt nur noch für diese Sitzung – in einem neuen Tab bitte neu eintragen (aistudio.google.com).",
     key_delete_btn: "🗑 Key löschen",
     key_hint: "Der Key bleibt nur in diesem Tab (nicht dauerhaft) und geht direkt an Google. Jede Seite derselben Adresse könnte ihn lesen – keinen Key mit hohem Kontingent verwenden.",
@@ -879,6 +881,8 @@ const i18n = {
     store_corrupt_locked: "⚠️ Saved data is corrupted and could not be backed up. So nothing gets lost it is not overwritten – changes are not saved.",
     invalid_value: "⚠️ {f}: please enter a value from {a} to {b}. The entry was not saved.",
     key_deleted: "🗑 API Key deleted.",
+    key_delete_failed: "⚠️ The API key could not be deleted safely – it may still be in browser storage. Close this tab and clear this site's data in your browser settings.",
+    key_migrate_failed: "⚠️ Your old API key is still stored permanently in the browser and could not be removed. Clear this site's data in your browser settings.",
     key_migrated: "ℹ️ Your API Key used to be stored permanently in the browser. It has been removed there and now only applies to this session – please enter it again in a new tab (aistudio.google.com).",
     key_delete_btn: "🗑 Delete key",
     key_hint: "The key stays in this tab only (not permanently) and goes directly to Google. Any page on the same address could read it – don't use a key with a high quota.",
@@ -981,6 +985,8 @@ const i18n = {
     store_corrupt_locked: "⚠️ I dati salvati sono danneggiati e non è stato possibile salvarli. Per non perdere nulla non vengono sovrascritti – le modifiche non vengono salvate.",
     invalid_value: "⚠️ {f}: inserisci un valore da {a} a {b}. La voce non è stata salvata.",
     key_deleted: "🗑 Chiave API eliminata.",
+    key_delete_failed: "⚠️ Non è stato possibile eliminare la chiave API in modo sicuro – potrebbe essere ancora nella memoria del browser. Chiudi questa scheda ed elimina i dati di questo sito nelle impostazioni del browser.",
+    key_migrate_failed: "⚠️ La tua vecchia chiave API è ancora salvata in modo permanente nel browser e non è stato possibile rimuoverla. Elimina i dati di questo sito nelle impostazioni del browser.",
     key_migrated: "ℹ️ La tua chiave API era salvata in modo permanente nel browser. È stata rimossa e ora vale solo per questa sessione – in una nuova scheda inseriscila di nuovo (aistudio.google.com).",
     key_delete_btn: "🗑 Elimina chiave",
     key_hint: "La chiave resta solo in questa scheda (non in modo permanente) e va direttamente a Google. Ogni pagina dello stesso indirizzo potrebbe leggerla – non usare una chiave con quota elevata.",
@@ -1083,6 +1089,8 @@ const i18n = {
     store_corrupt_locked: "⚠️ Los datos guardados están dañados y no se pudieron respaldar. Para no perder nada no se sobrescriben – los cambios no se guardan.",
     invalid_value: "⚠️ {f}: introduce un valor de {a} a {b}. La entrada no se guardó.",
     key_deleted: "🗑 Clave API eliminada.",
+    key_delete_failed: "⚠️ No se pudo eliminar la clave API de forma segura – puede que siga en el almacenamiento del navegador. Cierra esta pestaña y borra los datos de este sitio en los ajustes del navegador.",
+    key_migrate_failed: "⚠️ Tu antigua clave API sigue guardada de forma permanente en el navegador y no se pudo eliminar. Borra los datos de este sitio en los ajustes del navegador.",
     key_migrated: "ℹ️ Tu clave API estaba guardada de forma permanente en el navegador. Se ha eliminado allí y ahora solo vale para esta sesión – en una pestaña nueva vuelve a introducirla (aistudio.google.com).",
     key_delete_btn: "🗑 Borrar clave",
     key_hint: "La clave queda solo en esta pestaña (no de forma permanente) y va directamente a Google. Cualquier página de la misma dirección podría leerla – no uses una clave con cuota alta.",
@@ -3241,7 +3249,16 @@ function meldung(text, kopierText) {
   box.hidden = false;
 }
 
+// Sicherungen und Kopien sollen keinen alten API-Schluessel dauerhaft festhalten.
+function ohneSchluessel(roh) {
+  let t = String(roh);
+  let s; try { s = JSON.parse(t); } catch (e) { s = undefined; }
+  if (s && typeof s === 'object' && !Array.isArray(s) && 'apiKey' in s) { delete s.apiKey; t = JSON.stringify(s); }
+  return t.replace(/"apiKey"\s*:\s*"(?:[^"\\]|\\.)*"?/g, '"apiKey":"***"').replace(/AIza[0-9A-Za-z_\-]{10,}/g, '***');
+}
+
 function stateSichern(roh) {
+  roh = ohneSchluessel(roh);
   const ls = lsHolen();
   let ok = false;
   try {
@@ -3688,9 +3705,33 @@ let geminiKeyMigriert = false;
 function geminiKeyHolen() {
   try { return sessionStorage.getItem(GEMINI_SITZUNG) || geminiKeyFluechtig; } catch (e) { return geminiKeyFluechtig; }
 }
+// Setzen: true (notfalls nur im Arbeitsspeicher). Loeschen (k leer): true nur,
+// wenn der Schluessel nachweislich nicht mehr in sessionStorage steht.
 function geminiKeySetzen(k) {
   geminiKeyFluechtig = k || '';
-  try { if (k) sessionStorage.setItem(GEMINI_SITZUNG, k); else sessionStorage.removeItem(GEMINI_SITZUNG); } catch (e) {}
+  let ss = null;
+  try { ss = sessionStorage; } catch (e) { ss = null; }
+  if (!ss) return !!k;
+  try {
+    if (k) { ss.setItem(GEMINI_SITZUNG, k); return true; }
+    ss.removeItem(GEMINI_SITZUNG);
+    return ss.getItem(GEMINI_SITZUNG) === null;
+  } catch (e) {
+    if (!k) return false;
+    try { ss.removeItem(GEMINI_SITZUNG); } catch (e2) {}   // keinen alten Schluessel stehen lassen
+    return true;
+  }
+}
+
+// true = im dauerhaften Zustand steht (moeglicherweise) noch ein alter
+// Schluessel; nicht pruefbarer Speicher zaehlt als "moeglicherweise".
+function alterSchluesselGespeichert() {
+  const ls = lsHolen();
+  if (!ls) return true;
+  try {
+    const roh = ls.getItem(STATE_KEY);
+    return roh !== null && /"apiKey"\s*:\s*"[^"]/.test(roh);
+  } catch (e) { return true; }
 }
 
 function saveApiKey() {
@@ -3698,9 +3739,12 @@ function saveApiKey() {
 }
 
 function geminiKeyLoeschen() {
-  geminiKeySetzen('');
+  const sitzungLeer = geminiKeySetzen('');
+  if (alterSchluesselGespeichert()) saveState();          // speichert ohne apiKey
+  const altLeer = !alterSchluesselGespeichert();
   document.getElementById('gemini-key').value = '';
-  addChatMsg('ai', nTr('key_deleted'));
+  // Erfolg nur melden, wenn der Schluessel nachweislich aus beiden Speichern weg ist.
+  addChatMsg('ai', nTr(sitzungLeer && altLeer ? 'key_deleted' : 'key_delete_failed'));
 }
 
 function schluesselSchwaerzen(t, k) {
@@ -3897,7 +3941,10 @@ function init() {
   // API key (nur Sitzung); alter, dauerhaft gespeicherter Schluessel wurde
   // beim Laden uebernommen und mit dem naechsten Speichern entfernt.
   document.getElementById('gemini-key').value = geminiKeyHolen();
-  if (geminiKeyMigriert) { saveState(); addChatMsg('ai', nTr('key_migrated')); }
+  if (geminiKeyMigriert) {
+    const weg = saveState() && !alterSchluesselGespeichert();
+    addChatMsg('ai', nTr(weg ? 'key_migrated' : 'key_migrate_failed'));
+  }
 
   // Init chart
   initChart();

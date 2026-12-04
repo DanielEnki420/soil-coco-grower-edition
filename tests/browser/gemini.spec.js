@@ -49,11 +49,61 @@ test('Schluessel kann ausdruecklich geloescht werden', async ({ page, netz }) =>
     await ladeMit(page, { scge_neu_gesehen: '1.4' });   // Neuigkeiten-Dialog wuerde den Klick abfangen
     await keySetzen(page);
     await page.click('#gemini-key-loeschen');
+    await expect(page.locator('#chat-window')).toContainText('API Key gelöscht');
     expect(JSON.stringify(await alleSpeicherwerte(page))).not.toContain(FAKE_KEY);
     expect(await page.inputValue('#gemini-key')).toBe('');
     await fragen(page);
     await expect(letzteKi(page)).toContainText(/API Key/);
     expect(netz.gemini.anfragen.length).toBe(0);
+});
+
+// Speicherzugriffe fuer einen Schluessel stoeren, erst nachdem die Fixtures geladen sind.
+// art: 'wirft' / 'stumm' fuer removeItem, 'schreibfehler' fuer setItem.
+const stoeren = (page, schluessel, art) => page.addInitScript(([k, a]) => {
+    const rm = Storage.prototype.removeItem, set = Storage.prototype.setItem;
+    const aktiv = () => sessionStorage.getItem('__fixture_geladen') === '1';
+    Storage.prototype.removeItem = function (x) {
+        if (x === k && aktiv() && a !== 'schreibfehler') { if (a === 'wirft') throw new DOMException('blockiert', 'SecurityError'); return; }
+        return rm.call(this, x);
+    };
+    Storage.prototype.setItem = function (x, v) {
+        if (x === k && aktiv() && a === 'schreibfehler') throw new DOMException('voll', 'QuotaExceededError');
+        return set.call(this, x, v);
+    };
+}, [schluessel, art]);
+
+for (const art of ['wirft', 'stumm']) {
+    test(`Loeschen: removeItem ${art} -> kein Erfolg gemeldet, sondern Warnung`, async ({ page, netz }) => {
+        netz.gemini.handler = antwort('ok');
+        await stoeren(page, 'scge_gemini_key_sitzung', art);
+        await ladeMit(page, { scge_neu_gesehen: '1.4' });
+        await keySetzen(page);
+        await page.click('#gemini-key-loeschen');
+        await expect(letzteKi(page)).toContainText('nicht sicher gelöscht');
+        await expect(page.locator('#chat-window')).not.toContainText('API Key gelöscht');
+    });
+}
+
+test('Migration: laesst sich der Zustand nicht ohne Schluessel speichern, wird gewarnt statt Erfolg gemeldet', async ({ page, netz }) => {
+    netz.gemini.handler = antwort('ok');
+    await stoeren(page, STATE, 'schreibfehler');
+    await ladeMit(page, { [STATE]: JSON.stringify({ substrate: 'coco', logs: [], apiKey: FAKE_KEY }), scge_neu_gesehen: '1.4' });
+    await expect(page.locator('#chat-window')).toContainText('noch dauerhaft im Browser');
+    await expect(page.locator('#chat-window')).not.toContainText('Er wurde dort entfernt');
+    // ausdrueckliches Loeschen meldet ebenfalls keinen Erfolg, solange der Schluessel im Zustand steht
+    await page.click('#gemini-key-loeschen');
+    await expect(letzteKi(page)).toContainText('nicht sicher gelöscht');
+    expect((await alleSpeicherwerte(page)).local[STATE]).toContain(FAKE_KEY);
+});
+
+test('Sicherung eines beschaedigten Zustands enthaelt keinen alten API-Schluessel', async ({ page }) => {
+    const roh = JSON.stringify({ substrate: 'coco', logs: [{ id: 1, note: 'ok' }, null, 'x'], apiKey: FAKE_KEY });
+    await ladeMit(page, { [STATE]: roh, scge_neu_gesehen: '1.4' });
+    const sp = await alleSpeicherwerte(page);
+    const sich = Object.entries(sp.local).filter(([k]) => k.startsWith(STATE + '__sicherung_'));
+    expect(sich.length).toBe(1);
+    expect(sich[0][1]).not.toContain(FAKE_KEY);
+    expect(JSON.stringify(sp.local)).not.toContain(FAKE_KEY);
 });
 
 test('Migration: apiKey im gespeicherten Zustand wird entfernt, alles andere bleibt', async ({ page, netz }) => {

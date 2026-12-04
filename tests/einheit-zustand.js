@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(WURZEL, 'index.html'), 'utf8');
 const fehler = [];
 const ok = (bed, text) => { if (!bed) fehler.push(text); };
 
-const FN = ['lsHolen', 'meldung', 'stateSichern', 'chartWert', 'feedIntervall', 'letzteDuengung', 'loadState', 'saveState',
+const FN = ['lsHolen', 'meldung', 'ohneSchluessel', 'stateSichern', 'alterSchluesselGespeichert', 'chartWert', 'feedIntervall', 'letzteDuengung', 'loadState', 'saveState',
             'schluesselSchwaerzen', 'geminiFehlerText', 'geminiKeySetzen', 'geminiKeyHolen'];
 const KONST = ['STATE_KEY', 'SICHERUNG', 'ALTE_SUBSTRATE', 'optionen', 'GEMINI_SITZUNG'];
 function quelle() {
@@ -29,12 +29,11 @@ function speicher() {
     return { _m: m, get length() { return m.size; }, key: i => [...m.keys()][i] ?? null,
              getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
 }
-function app(ls, felder = {}) {
+function app(ls, felder = {}, session = speicher()) {
     const box = { hidden: true, texte: [], replaceChildren() { this.texte = []; }, appendChild(e) { if (e.textContent) this.texte.push(e.textContent); } };
     const sel = (werte, wert) => ({ value: String(wert), options: werte.map(v => ({ value: String(v) })) });
     const dom = { 'speicher-meldung': box, 'water-interval': sel([1, 2, 3, 4, 7], felder.water ?? 2), 'feed-interval': sel([1, 2, 3], felder.feed ?? 2) };
     const document = { getElementById: id => dom[id] || null, createElement: () => ({ textContent: '', setAttribute() {}, addEventListener() {} }) };
-    const session = speicher();
     const window = { localStorage: ls };
     const state = { substrate: 'soil', lang: 'de', wateringCount: 0, lastWatered: null, waterInterval: 2, feedInterval: 2, logs: [] };
     const i18n = { de: {}, en: {}, it: {}, es: {} };
@@ -106,6 +105,36 @@ if (!fehler.length) {
         a.f.loadState();
         ls.setItem = orig;
         ok(a.f.gesperrt() && a.f.saveState() === false && ls.getItem('scge-state') === '{kaputt', 'ohne Sicherung ueberschrieben');
+    }
+    // Schluessel loeschen: Erfolg nur, wenn er nachweislich weg ist
+    {
+        const k = 'AIzaTEST_fake_key_0000000000000000000000';
+        const a = app(speicher());
+        a.f.geminiKeySetzen(k);
+        ok(a.f.geminiKeySetzen('') === true && a.session.getItem('scge_gemini_key_sitzung') === null, 'normales Loeschen');
+        for (const [art, rm] of [['wirft', () => { throw new Error('SecurityError'); }], ['stumm', () => {}]]) {
+            const ss = speicher(); const b = app(speicher(), {}, ss);
+            b.f.geminiKeySetzen(k); ss.removeItem = rm;
+            ok(b.f.geminiKeySetzen('') === false, `removeItem ${art}: trotzdem Erfolg`);
+        }
+        const ls = speicher(); const c = app(ls);
+        ok(c.f.alterSchluesselGespeichert() === false, 'leerer Speicher: kein alter Schluessel');
+        ls.setItem('scge-state', JSON.stringify({ apiKey: k, logs: [] }));
+        ok(c.f.alterSchluesselGespeichert() === true, 'alter Schluessel im Zustand nicht erkannt');
+        ls.setItem('scge-state', JSON.stringify({ apiKey: '', logs: [] }));
+        ok(c.f.alterSchluesselGespeichert() === false, 'leerer apiKey gilt nicht als Schluessel');
+        ok(app(null).f.alterSchluesselGespeichert() === true, 'gesperrter Speicher gilt als nicht geprueft');
+    }
+    // Sicherungen beschaedigter Zustaende enthalten keinen alten Schluessel
+    {
+        const k = 'AIzaTEST_fake_key_0000000000000000000000';
+        for (const roh of [JSON.stringify({ apiKey: k, logs: [{ id: 1 }, null] }), `{"apiKey":"${k}","logs":[kaputt`, `{"apiKey": "nicht-AIza-format", kaputt`]) {
+            const ls = speicher(); ls.setItem('scge-state', roh);
+            const a = app(ls);
+            a.f.loadState();
+            const s = [...ls._m.entries()].filter(([x]) => x.startsWith('scge-state__sicherung_'));
+            ok(s.length === 1 && !s[0][1].includes(k) && !s[0][1].includes('nicht-AIza-format'), `Sicherung mit Schluessel: ${s[0] && s[0][1]}`);
+        }
     }
     // Gemini-Hilfen
     {

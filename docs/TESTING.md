@@ -21,7 +21,8 @@ npm run check:secrets    # Secret-Scan inkl. Git-Historie
 | `tests/syntax-pruefung.js` | Syntax/Sicherheit | Skriptblöcke parsebar, CSP vorhanden, kein `localStorage.clear()`, kein `?key=` |
 | `tests/geheimnis-scan.js` | Secret-Scan | Muster echter Zugangsdaten (`--historie`: alle Commits) |
 | `tests/browser/*.spec.js` | Browser/Sicherheit | XSS-Nutzlasten in Tagebuch, Zustand und Chat; Gemini (gemockt); Intervalle; withFeed; Diagramm; Validierung; Speicher voll, gesperrt oder beschädigt |
-| `tests/mutation/` | Mutation | 18 eingebaute Fehler |
+| `tests/mutation/` | Mutation | 20 eingebaute Fehler |
+| `tests/mutation-klassifizierung.js` | Regression | Bewertung des Mutations-Runners (nur echte Testfehlschläge zählen) |
 
 Für die Regeln gilt dasselbe wie bei der DWC-Edition:
 - isolierte Kontexte,
@@ -32,7 +33,20 @@ Für die Regeln gilt dasselbe wie bei der DWC-Edition:
 
 ## Mutationstests
 
-Ergebnis vom 4.12.2026: **18 von 18 gefunden, 0 überlebt.**
+Ergebnis vom 4.12.2026 (zweiter Durchgang mit verschärftem Runner): **20 von 20 gefunden, 0 überlebt, 0 nicht auswertbar.**
+
+**Was als „gefunden“ zählt:** Eine Mutation gilt nur dann als gefunden, wenn eine Prüfung tatsächlich lief und mit einem echten Testfehlschlag endete:
+- **Node-Test:** Exit-Code 1 und eine `FEHLER`- oder `FEHLGESCHLAGEN`-Zeile in der Ausgabe.
+- **Playwright:** Laut JSON-Bericht wurde mindestens ein Test ausgeführt und mindestens einer ist fehlgeschlagen, ohne globalen Fehler.
+
+Getrennt ausgewiesen werden und **nie** als gefunden zählen:
+- Zeitüberschreitung, Prozesssignal, Startfehler,
+- Absturz (ein anderer Exit ohne Testbefund),
+- Infrastrukturfehler (Bericht fehlt, Webserver startet nicht),
+- nicht ausgeführte Tests (Filter ohne Treffer, nur übersprungene Tests).
+
+Vor den Mutationen läuft jede Prüfung einmal gegen den unveränderten Code (Kontrolllauf). Ist sie dort nicht grün, bricht der Runner ab. Die Regeln selbst prüft `tests/mutation-klassifizierung.js` (34 Fälle, teils mit echten Kindprozessen).
+
 
 | ID | Eingebauter Fehler | Gefunden von |
 |---|---|---|
@@ -54,6 +68,8 @@ Ergebnis vom 4.12.2026: **18 von 18 gefunden, 0 überlebt.**
 | S16 | CSP entfernt | `syntax-pruefung.js` |
 | S17 | `localStorage.clear()` | `syntax-pruefung.js` |
 | S18 | Echter Schlüssel im Code | `geheimnis-scan.js` |
+| S19 | Löschen meldet ungeprüften Erfolg | Unit |
+| S20 | Sicherung beschädigter Zustände behält API-Schlüssel | Unit |
 
 ## Datenqualität
 
