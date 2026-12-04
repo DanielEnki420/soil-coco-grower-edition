@@ -95,17 +95,17 @@ Beide funktionieren auch **offline**, sobald einmal geladen — einfach als Lese
 ## 🔒 Datenschutz
 
 - **Keine Server.** Alles läuft in deinem Browser.
-- **Keine Cookies.** Daten in `localStorage` auf deinem Gerät.
+- **Keine Cookies.** Daten in `localStorage` auf deinem Gerät. Beschädigte Daten werden gesichert statt überschrieben; Speicherfehler werden sichtbar gemeldet.
 - **Kein Tracking von Haus aus.** Kein Google Analytics, kein Facebook Pixel — optional kannst du in der App eine anonyme Nutzungsstatistik aktivieren (eigener Server, standardmäßig aus, siehe Datenschutzhinweis in der App).
 - **Kein Account.** Öffnen und loslegen.
 - **Feedback über GitHub.** Das Fenster „Neu in Version …“ verlinkt ein vorausgefülltes [GitHub-Issue](https://github.com/DanielEnki420/soil-coco-grower-edition/issues) – die App selbst schickt nichts ab.
-- **Gemini KI optional** — nur wenn du deinen eigenen kostenlosen API-Key bei [aistudio.google.com](https://aistudio.google.com) holst.
+- **Gemini KI optional** — nur wenn du deinen eigenen kostenlosen API-Key bei [aistudio.google.com](https://aistudio.google.com) holst. Dann gehen deine Frage, Substrat, Phase, Woche und die Zielbereiche direkt an Google — nicht dein Tagebuch. Der Schlüssel gilt nur für die laufende Browser-Sitzung, steht nie in der Adresse und lässt sich jederzeit löschen. Ganz geheim halten lässt sich ein Schlüssel im Browser nie — Details in [SECURITY.md](SECURITY.md).
 
 ---
 
 ## 🛠️ Tech Stack
 
-Single HTML · Vanilla JS · Chart.js (CDN) · kein Build-Step · kein npm · kein Framework.
+Single HTML · Vanilla JS · Chart.js (lokal mitgeliefert, `chart.umd.min.js`) · kein Build-Step · kein Framework. npm wird nur für die Entwickler-Tests gebraucht, nicht für die App — siehe [docs/TESTING.md](docs/TESTING.md) und [CHANGELOG.md](CHANGELOG.md).
 
 ## 📜 Lizenz
 
@@ -211,17 +211,17 @@ Both work **offline** once loaded — just save as a bookmark or add to your hom
 ## 🔒 Privacy
 
 - **No servers.** Everything runs in your browser.
-- **No cookies.** Data stored in `localStorage` on your device.
+- **No cookies.** Data stored in `localStorage` on your device. Corrupt data is backed up instead of overwritten; storage errors are shown, never swallowed.
 - **No tracking by default.** No Google Analytics, no Facebook Pixel — you can optionally enable anonymous usage stats in the app (own server, off by default, see privacy note in the app).
 - **No account.** Open and go.
 - **Feedback via GitHub.** The “New in version …” notice links to a pre-filled [GitHub issue](https://github.com/DanielEnki420/soil-coco-grower-edition/issues) – the app itself sends nothing.
-- **Gemini AI optional** — only if you get your own free API key at [aistudio.google.com](https://aistudio.google.com).
+- **Gemini AI optional** — only if you get your own free API key at [aistudio.google.com](https://aistudio.google.com). Then your question, substrate, phase, week and target ranges go directly to Google — not your diary. The key is kept for the current browser session only, never put in the URL, and can be deleted at any time. A key used in a browser can never be kept fully secret — details in [SECURITY.md](SECURITY.md).
 
 ---
 
 ## 🛠️ Tech Stack
 
-Single HTML · Vanilla JS · Chart.js (CDN) · no build step · no npm · no framework.
+Single HTML · Vanilla JS · Chart.js (bundled locally, `chart.umd.min.js`) · no build step · no framework. npm is only needed for the developer tests, not for the app — see [docs/TESTING.md](docs/TESTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## 📜 License
 
