@@ -17,6 +17,7 @@ npm run check:secrets    # Secret-Scan inkl. Git-Historie
 |---|---|---|
 | `tests/coco-belege.js` | Daten/Regression | 33 Marken, 386 Zeilen, 32 Stichwerte gegen Herstellerschemata; eingebettete Kopie aktuell |
 | `tests/einheit-zustand.js` | Unit | Laden und Prüfen des Zustands, Migration (Substratnamen, Schlüssel), Sicherung beschädigter Daten, Schreibfehler, Dünge-Erinnerung, Diagrammwerte, Gemini-Fehlerklassen und Schwärzen |
+| `tests/tagebuch-zeit.js` | Unit | Uhrzeit neuer Tagebucheinträge in Ortszeit (Winter, Sommer, kurz nach Mitternacht) |
 | `tests/daten-struktur.js` | Daten | Struktur, doppelte Einträge (nur bei überlappenden Wochen), Längen von ml/weeks, Markup in Texten |
 | `tests/syntax-pruefung.js` | Syntax/Sicherheit | Skriptblöcke parsebar, CSP vorhanden, kein `localStorage.clear()`, kein `?key=` |
 | `tests/geheimnis-scan.js` | Secret-Scan | Muster echter Zugangsdaten (`--historie`: alle Commits) |
