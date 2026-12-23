@@ -2,6 +2,10 @@
 
 Ältere Versionen (bis v1.4) sind in der Git-Historie beschrieben.
 
+## 23.12.2026 – Uhrzeit im Tagebuch
+
+- **Tagebuch:** Einträge tragen jetzt die Ortszeit des Geräts. Vorher stand dort die Weltzeit (UTC), in Deutschland also eine Stunde zu früh, im Sommer zwei. Bereits gespeicherte Einträge bleiben unverändert.
+
 ## [Unveröffentlicht] – Qualitäts- und Sicherheitshärtung (Dez. 2026)
 
 Branch `fix/quality-security-hardening`. Keine neuen Funktionen, **keine geänderten Düngermengen oder fachlichen Empfehlungen**.
